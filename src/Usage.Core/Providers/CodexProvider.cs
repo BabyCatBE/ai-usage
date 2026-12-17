@@ -72,10 +72,12 @@ public sealed class CodexProvider : IUsageProvider
         if (bucket["credits"] is JsonObject c && c["hasCredits"]?.GetValue<bool>() == true)
             details.Add(new Detail("credits", c["unlimited"]?.GetValue<bool>() == true ? "unlimited" : c["balance"]?.ToString() ?? "0"));
         var plan = bucket["planType"]?.GetValue<string>();
-        return new ProviderReading(plan is null ? null : Capitalize(plan), windows, null, details);
+        return new ProviderReading(plan is null ? null : PlanLabel(plan), windows, null, details);
     }
 
     static string Humanize(int mins) => mins % 1440 == 0 ? mins / 1440 + "d" : mins % 60 == 0 ? mins / 60 + "h" : mins + "m";
+    // `codex app-server` reports the plan as a lowercase id. "prolite" is the $100 ChatGPT Pro plan, which has a weekly limit only (no 5-hour window).
+    static string PlanLabel(string plan) => plan.ToLowerInvariant() switch { "prolite" => "Pro 100", _ => Capitalize(plan) };
     static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
     static DateTimeOffset? FromEpoch(JsonNode? n) => n is null ? null : DateTimeOffset.FromUnixTimeSeconds((long)n);
 }

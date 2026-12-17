@@ -23,6 +23,21 @@ public class ParserTests
     }
 
     [Fact]
+    public void Codex_prolite_is_labelled_Pro_100_and_has_only_the_weekly_window()
+    {
+        // Shape returned by `account/rateLimits/read` for the $100 ChatGPT Pro plan (checked 2026-12-17): the weekly window is "primary", "secondary" is null.
+        var r = CodexProvider.Parse(JsonNode.Parse("""
+        {"rateLimitsByLimitId":{"codex":{"limitId":"codex","planType":"prolite",
+          "primary":{"usedPercent":0,"windowDurationMins":10080,"resetsAt":1798139673},
+          "secondary":null,
+          "credits":{"hasCredits":false,"unlimited":false,"balance":"0"}}}}
+        """));
+        Assert.Equal("Pro 100", r.Plan);
+        Assert.Equal(["seven_day"], r.Windows.Select(w => w.Id));
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1798139673), r.Windows[0].ResetsAt);
+    }
+
+    [Fact]
     public void Codex_keeps_unknown_windows_and_values_above_100()
     {
         var r = CodexProvider.Parse(JsonNode.Parse("""{"rateLimits":{"primary":{"usedPercent":130,"windowDurationMins":60,"resetsAt":1793426161}}}"""));
